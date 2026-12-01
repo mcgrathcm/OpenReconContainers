@@ -10,6 +10,8 @@ on:
         default: bios214-radial
         options:
           - bios214-radial
+          - bios214-recon
+          - bios214-lab8
 
 permissions:
   contents: write
@@ -51,11 +53,17 @@ jobs:
             echo "Version $version is already published. Bump the container version before rebuilding." >&2
             exit 1
           fi
+      - name: Build student image
+        if: inputs.container == 'bios214-lab8'
+        env:
+          CONTAINER: ${{ inputs.container }}
+        run: bash build.sh "$CONTAINER"
       - name: Build scanner package
+        if: inputs.container != 'bios214-lab8'
         env:
           CONTAINER: ${{ inputs.container }}
         run: bash package.sh "$CONTAINER"
-      - name: Publish scanner image to GHCR
+      - name: Publish image to GHCR
         id: ghcr
         env:
           GH_TOKEN: ${{ github.token }}
@@ -63,16 +71,21 @@ jobs:
         run: |
           set -euo pipefail
           source "containers/$CONTAINER/params.sh"
-          vendor=$(jq -r '.general.vendor' "containers/$CONTAINER/OpenReconLabel.json")
-          source_image="openrecon_${vendor}_${toolName}:v${version}"
-          source_image="${source_image,,}"
+          if [ "$CONTAINER" = "bios214-lab8" ]; then
+            source_image="$baseDockerImage"
+          else
+            vendor=$(jq -r '.general.vendor' "containers/$CONTAINER/OpenReconLabel.json")
+            source_image="openrecon_${vendor}_${toolName}:v${version}"
+            source_image="${source_image,,}"
+            7z x -so "dist/$CONTAINER/"*.zip '*.tar' | docker load
+          fi
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${CONTAINER}:${version}"
-          7z x -so "dist/$CONTAINER/"*.zip '*.tar' | docker load
           docker tag "$source_image" "$image"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
       - name: Publish ZIP and PDF
+        if: inputs.container != 'bios214-lab8'
         env:
           GH_TOKEN: ${{ github.token }}
           CONTAINER: ${{ inputs.container }}

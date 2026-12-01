@@ -1,0 +1,28 @@
+# Pulseq sequence file
+# Created by KomaMRI.jl
+# KomaMRIFiles v0.12.0
+
+[VERSION]
+major 1
+minor 5
+revision 1
+
+[DEFINITIONS]
+Name placeholder_delay_only
+BlockDurationRaster 1e-05
+GradientRasterTime 1e-05
+RadiofrequencyRasterTime 1e-06
+AdcRasterTime 1e-06
+
+# Format of blocks:
+# NUM DUR RF  GX  GY  GZ  ADC  EXT
+[BLOCKS]
+1 100   0   0   0   0  0  0
+
+[SIGNATURE]
+# This is the hash of the Pulseq file, calculated right before the [SIGNATURE] section was added
+# It can be reproduced/verified with md5sum if the file trimmed to the position right above [SIGNATURE]
+# The new line character preceding [SIGNATURE] BELONGS to the signature (and needs to be stripped away for recalculating/verification)
+Type md5
+Hash 87f6cccf3e5f31d38dd0f58e8590102b
+

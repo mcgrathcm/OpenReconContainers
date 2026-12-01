@@ -1,0 +1,112 @@
+{
+  "general": {
+    "name": {
+      "en": "bios214recon"
+    },
+    "version": "0.1.4",
+    "vendor": "research",
+    "information": {
+      "en": "Sequence-matched radial and spiral adjoint NUFFT/L2 PICS with coil inspection"
+    },
+    "id": "bios214recon",
+    "regulatory_information": {
+      "device_trade_name": "bios214recon",
+      "production_identifier": "0.1.4",
+      "manufacturer_address": "Research template - replace with your institution",
+      "made_in": "US",
+      "manufacture_date": "2026/11/26",
+      "material_number": "bios214recon_0.1.4",
+      "gtin": "00000000000000",
+      "udi": "Research template",
+      "safety_advices": "",
+      "special_operating_instructions": "Select the reconstruction matching the acquired sequence, or Coil_Inspect for REF-only coil inspection. Coil threshold is percent of peak reference SOS; enclosed mask holes are filled. Disable Prio Recon.",
+      "additional_relevant_information": "Replace template metadata before distributing a scanner package"
+    }
+  },
+  "reconstruction": {
+    "transfer_protocol": {
+      "protocol": "ISMRMRD",
+      "version": "1.4.1"
+    },
+    "port": 9002,
+    "emitter": "raw",
+    "injector": "image",
+    "can_process_adjustment_data": false,
+    "can_use_gpu": false,
+    "min_count_required_gpus": 0,
+    "min_required_gpu_memory": 0,
+    "min_required_memory": 8192,
+    "min_count_required_cpu_cores": 16,
+    "content_qualification_type": "RESEARCH"
+  },
+  "parameters": [
+    {
+      "id": "config",
+      "label": {
+        "en": "Reconstruction"
+      },
+      "type": "choice",
+      "values": [
+        {
+          "id": "radial1x",
+          "name": {
+            "en": "Radial 1x"
+          }
+        },
+        {
+          "id": "radial2x",
+          "name": {
+            "en": "Radial 2x"
+          }
+        },
+        {
+          "id": "radial4x",
+          "name": {
+            "en": "Radial 4x"
+          }
+        },
+        {
+          "id": "spiral1x",
+          "name": {
+            "en": "Spiral 1x"
+          }
+        },
+        {
+          "id": "spiral2x",
+          "name": {
+            "en": "Spiral 2x"
+          }
+        },
+        {
+          "id": "spiral4x",
+          "name": {
+            "en": "Spiral 4x"
+          }
+        },
+        {
+          "id": "Coil_Inspect",
+          "name": {
+            "en": "Coil_Inspect"
+          }
+        }
+      ],
+      "default": "radial1x"
+    },
+    {
+      "id": "coilthreshold",
+      "label": {
+        "en": "Coil threshold"
+      },
+      "information": {
+        "en": "Percent of peak reference SOS used for the coil mask. Enclosed holes are filled."
+      },
+      "type": "int",
+      "minimum": 1,
+      "maximum": 99,
+      "default": 10,
+      "unit": {
+        "en": "%"
+      }
+    }
+  ]
+}

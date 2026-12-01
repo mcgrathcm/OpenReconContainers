@@ -1,0 +1,6 @@
+name: bios214-lab8
+version: 0.1.0
+tests:
+  - name: student runtime launcher
+    command: bios214-lab8 --version
+    expected_output_contains: bios214-lab8 ${version}
