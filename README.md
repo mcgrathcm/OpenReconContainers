@@ -13,12 +13,14 @@ Sources:
             bios214-recon/
             bios214-lab8/
             bios214-multirecon/
+    OpenReconClient/            Julia TCP client for local reconstruction
     runtime/                    Shared runtime for the general template
     packaging/                  Scanner packaging helpers
     vendor/openrecon/           Pinned scanner packaging resources
 
 See the [general template](containers/julia-recon-template/README.md) or
-[BIOS 214 recipes](containers/bios214/README.md).
+[BIOS 214 recipes](containers/bios214/README.md). Use the
+[Julia TCP client](OpenReconClient/README.md) to send Koma/MRD data to a container.
 
 ## Build
 
