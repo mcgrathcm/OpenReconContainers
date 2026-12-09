@@ -1,0 +1,15 @@
+boot=time_ns()
+println("OPENRECON_TIMING Julia process entered")
+flush(stdout)
+using Bios214MultiRecon: load_raw, save_results, log_timing, reconstruct
+log_timing("Julia imports/script loaded",boot;details="Julia=$VERSION threads=$(Threads.nthreads())")
+
+started=time_ns()
+raw = load_raw(ARGS[1])
+log_timing("MRD read complete",started;details="profiles=$(length(raw.profiles))")
+started=time_ns()
+results = reconstruct(raw, ARGS[4]; metadata_xml=read(ARGS[3], String), coil_threshold_percent=parse(Float64, ARGS[5]))
+log_timing("recon call complete (includes JIT)",started;details="images=$(length(results))")
+started=time_ns()
+save_results(ARGS[2],results)
+log_timing("output serialization complete",started)

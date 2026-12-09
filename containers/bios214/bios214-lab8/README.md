@@ -1,6 +1,6 @@
 # BIOS 214 Lab 8 reconstruction container
 
-Build from the repository root with `bash build.sh bios214-lab8`.
+Build from the repository root with `bash build.sh bios214/bios214-lab8`.
 The default image loads a delay-only `sequence.seq` and returns a blank 128 × 128 image.
 `recon.jl` documents the full input/output contract. The placeholder sequence is not for scanning.
 
@@ -24,6 +24,6 @@ Raw data arrives over TCP; no files are mounted. Your copied files are lost when
 the container is removed, so retain your host copies. Julia dependencies are
 precompiled normally. No sysimage is used; reconstruction code is loaded afresh on each request.
 
-The GitHub release workflow accepts `bios214-lab8` and builds/publishes only
+The GitHub release workflow accepts `bios214/bios214-lab8` and builds/publishes only
 the Docker image to `ghcr.io/mcgrathcm/bios214-lab8:0.1.0`; it skips scanner
 ZIP/PDF packaging and GitHub release assets for this container.

@@ -1,0 +1,9 @@
+name: julia-recon-template
+version: 0.1.0
+tests:
+  - name: reconstruction launcher
+    command: julia-recon-template --version
+    expected_output_contains: julia-recon-template ${version}
+  - name: Julia reconstruction runtime imports
+    command: julia --startup-file=no --project=/opt/recon/julia -e 'using OpenReconRuntime; println("OpenReconRuntime ready")'
+    expected_output_contains: OpenReconRuntime ready

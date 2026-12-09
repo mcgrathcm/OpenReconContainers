@@ -3,10 +3,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONTAINER="${1:?Usage: bash package.sh CONTAINER}"
 CONTAINER_DIR="${ROOT}/containers/${CONTAINER}"
-source "${CONTAINER_DIR}/params.sh"
 command -v uv >/dev/null
 command -v 7z >/dev/null
 bash "${ROOT}/build.sh" "${CONTAINER}"
+source "${CONTAINER_DIR}/params.sh"
 BUILD_DIR="${ROOT}/build/package/${CONTAINER}"
 VENV="${ROOT}/build/package-venv"
 if [ ! -x "${VENV}/bin/python" ]; then

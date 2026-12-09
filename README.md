@@ -1,32 +1,45 @@
 # OpenReconContainers
 
-MRI reconstruction containers built with Neurocontainers and packaged for OpenRecon.
+Julia MRI reconstruction containers built with the pinned Neurocontainers builder.
+Images are published to GHCR; scanner ZIPs are published to
+[Releases](https://github.com/mcgrathcm/OpenReconContainers/releases).
 
-[Releases](https://github.com/mcgrathcm/OpenReconContainers/releases) provide
-scanner ZIPs. Container images are published to GHCR for local use.
+Sources:
+
+    containers/
+        julia-recon-template/    General Julia runtime and I/O example
+        bios214/                Course recipes
+            bios214-radial/
+            bios214-recon/
+            bios214-lab8/
+            bios214-multirecon/
+    runtime/                    Shared runtime for the general template
+    packaging/                  Scanner packaging helpers
+    vendor/openrecon/           Pinned scanner packaging resources
+
+See the [general template](containers/julia-recon-template/README.md) or
+[BIOS 214 recipes](containers/bios214/README.md).
 
 ## Build
 
-Requires Docker with Linux amd64 support, Git, uv and 7z.
+Requires Docker with Linux amd64 support, Git and uv. Scanner packaging also
+requires 7z. Pass the recipe path relative to `containers/`:
 
-```bash
-bash package.sh bios214-radial
+```sh
+bash build.sh julia-recon-template
+bash build.sh bios214/bios214-lab8
+bash package.sh bios214/bios214-multirecon
 ```
 
-Outputs: scanner ZIP and PDF in `dist/bios214-radial/`.
-Container sources: `containers/<name>/`.
-
-`bios214-recon` provides six sequence-matched radial and spiral NUFFT/PICS
-methods. Build it with `bash package.sh bios214-recon`.
-
-`bios214-lab8` provides the editable student reconstruction template. Build it
-with `bash build.sh bios214-lab8`. It is published as a Docker image only;
-see [its README](containers/bios214-lab8/README.md) for the input/output contract
-and local testing workflow.
+`build.sh` builds and checks the image. `package.sh` also creates the scanner ZIP
+and PDF under `dist/<recipe-path>/`. Images retain their recipe names, for example
+`bios214-lab8:0.1.0`; the `bios214/` source folder is not part of the image name.
 
 ## Publish
 
-Run **Actions → Build OpenRecon release → Run workflow** and select a container.
-The workflow publishes images to GHCR. Scanner containers also publish their
-ZIP/PDF to Releases; `bios214-lab8` skips scanner packaging.
+Run **Actions → Build OpenRecon release → Run workflow** and select the recipe.
+The workflow publishes to `ghcr.io/<owner>/<recipe-name>:<version>`. Scanner
+recipes also publish ZIP/PDF release assets; Lab 8 publishes only the Docker image.
 Bump the container version before each release; published versions are not reused.
+
+Build output, local archives and MRD training captures are excluded from Git.

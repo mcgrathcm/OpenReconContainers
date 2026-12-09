@@ -1,0 +1,215 @@
+name: bios214-multirecon
+version: 0.1.0
+architectures:
+- x86_64
+copyright:
+- license: MIT
+  url: https://opensource.org/license/mit/
+variables:
+  julia_version: 1.12.7
+  julia_series: '1.12'
+  openrecon_server_commit: 33362f2139701fbf5ea855808a325eb59b7db2ae
+  openrecon_python_tools_commit: 17fe6fbf1bb645112e2ad0023eb4f42afb36421e
+  openrecon_siemens_commit: 055eefc09dfa77fbf11fff85979dea9ef2879ba5
+  openrecon_ismrmrd_version: 1.14.2
+  base_image_digest: sha256:2edbbc5dc405e9612ba3584ce95480277e3eb374407b5505fe26f17df77c7dbc
+  default_method: recon1
+auto_update:
+  method: sources
+  container_version: false
+  frozen: true
+  reason: Multi-reconstruction template; rebuild the sysimage whenever methods or dependencies change.
+  local:
+  - macros/openrecon
+  sources:
+  - id: base_image
+    method: oci_digest
+    image: ubuntu
+    tag: '22.04'
+    target:
+      variable: base_image_digest
+  - id: julia
+    dependency: true
+    method: github_release
+    repo: JuliaLang/julia
+    version_regex: v(?P<version>1\.12\.\d+)
+    target:
+      variable: julia_version
+      value: version
+  - id: julia_archive
+    dependency: true
+    method: http_digest
+    url: https://julialang-s3.julialang.org/bin/linux/x64/{{ context.julia_series }}/julia-{{ context.julia_version
+      }}-linux-x86_64.tar.gz
+    target:
+      file: julia
+  - id: openrecon_ismrmrd
+    dependency: true
+    method: github_release
+    repo: ismrmrd/ismrmrd
+    target:
+      variable: openrecon_ismrmrd_version
+      value: version
+  - id: openrecon_siemens
+    dependency: true
+    method: github_commit
+    repo: ismrmrd/siemens_to_ismrmrd
+    ref: HEAD
+    target:
+      variable: openrecon_siemens_commit
+  - id: openrecon_python_tools
+    dependency: true
+    method: github_commit
+    repo: ismrmrd/ismrmrd-python-tools
+    ref: HEAD
+    target:
+      variable: openrecon_python_tools_commit
+  - id: openrecon_server
+    dependency: true
+    method: github_commit
+    repo: astewartau/python-ismrmrd-server
+    ref: fix/ismrmrd-compatibility
+    target:
+      variable: openrecon_server_commit
+files:
+- name: julia
+  url: https://julialang-s3.julialang.org/bin/linux/x64/{{ context.julia_series }}/julia-{{ context.julia_version
+    }}-linux-x86_64.tar.gz
+  sha256: 4e7e9e776634d24835250de67cde39b0d4af15bc432eb20697e6be6c28ea69e8
+- name: Project.toml
+  filename: Project.toml
+- name: Manifest.toml
+  filename: Manifest.toml
+- name: install.jl
+  filename: install.jl
+- name: methods.toml
+  filename: methods.toml
+- name: run.jl
+  filename: run.jl
+- name: build_sysimage.jl
+  filename: build_sysimage.jl
+- name: precompile.jl
+  filename: precompile.jl
+- name: bios214multirecon.py
+  filename: bios214multirecon.py
+- name: OpenReconLabel.json
+  filename: OpenReconLabel.json
+- name: OpenReconREADME.md
+  filename: OpenReconREADME.md
+- name: Bios214MultiRecon.jl
+  filename: src/Bios214MultiRecon.jl
+- name: bios214-multirecon
+  contents: "#!/usr/bin/env bash\nset -e\nif [ \"$#\" -eq 0 ] || [ \"$1\" = \"--serve\" ]; then\n    if [ \"$#\"\
+    \ -gt 0 ]; then shift; fi\n    exec python3 /opt/code/python-ismrmrd-server/main.py -v -H=0.0.0.0 -p=9002 -d\
+    \ {{ context.default_method }} \"$@\"\nfi\nif [ \"$1\" = \"--version\" ]; then\n    printf 'bios214-multirecon\
+    \ {{ context.version }}\\n'\n    exit 0\nfi\nexec \"$@\"\n"
+- name: method_recon1_0.jl
+  filename: methods/recon1/recon.jl
+- name: method_recon1_1.seq
+  filename: methods/recon1/sequence.seq
+- name: method_recon1.py
+  contents: "from bios214multirecon import process as reconstruct\n\ndef process(connection, config, metadata):\n\
+    \    return reconstruct(connection, config, metadata, method='recon1')\n"
+- name: method_recon2_0.jl
+  filename: methods/recon2/recon.jl
+- name: method_recon2_1.seq
+  filename: methods/recon2/sequence.seq
+- name: method_recon2.py
+  contents: "from bios214multirecon import process as reconstruct\n\ndef process(connection, config, metadata):\n\
+    \    return reconstruct(connection, config, metadata, method='recon2')\n"
+- name: method_coil_inspect_0.jl
+  filename: methods/coil_inspect/recon.jl
+- name: method_coil_inspect_1.seq
+  filename: methods/coil_inspect/sequence.seq
+- name: method_coil_inspect.py
+  contents: "from bios214multirecon import process as reconstruct\n\ndef process(connection, config, metadata):\n\
+    \    return reconstruct(connection, config, metadata, method='coil_inspect')\n"
+build:
+  kind: neurodocker
+  base-image: ubuntu:22.04@{{ context.base_image_digest }}
+  pkg-manager: apt
+  directives:
+  - environment:
+      DEBIAN_FRONTEND: noninteractive
+  - install:
+    - ca-certificates
+    - git
+    - python3-pip
+    - python-is-python3
+  - include: macros/openrecon/neurodocker.yaml
+  - run:
+    - tar -xzf {{ get_file("julia") }} -C /opt
+  - environment:
+      PATH: /opt/julia-{{ context.julia_version }}/bin:$PATH
+      JULIA_PROJECT: /opt/recon/julia
+      JULIA_DEPOT_PATH: /opt/julia-depot
+      JULIA_CPU_TARGET: generic
+      JULIA_NUM_PRECOMPILE_TASKS: '1'
+      JULIA_PKG_PRECOMPILE_AUTO: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '16'
+      MPLCONFIGDIR: /tmp/matplotlib
+      OPENRECON_SOFTWARE_VERSION: '{{ context.version }}'
+      OPENRECON_CONTAINER_VERSION: '{{ context.version }}'
+  - run:
+    - install -D -m 0644 {{ get_file("Project.toml") }} /opt/recon/julia/Project.toml
+    - install -D -m 0644 {{ get_file("Manifest.toml") }} /opt/recon/julia/Manifest.toml
+    - install -D -m 0644 {{ get_file("install.jl") }} /opt/recon/julia/install.jl
+    - install -D -m 0644 {{ get_file("methods.toml") }} /opt/recon/julia/methods.toml
+    - install -D -m 0644 {{ get_file("Bios214MultiRecon.jl") }} /opt/recon/julia/src/Bios214MultiRecon.jl
+  - group:
+    - run:
+      - install -D -m 0644 "{{ get_file("method_recon1_0.jl") }}" /opt/recon/julia/methods/recon1/recon.jl
+      - install -D -m 0644 "{{ get_file("method_recon1_1.seq") }}" /opt/recon/julia/methods/recon1/sequence.seq
+      - install -D -m 0644 "{{ get_file("method_recon1.py") }}" /opt/code/python-ismrmrd-server/recon1.py
+      - install -D -m 0644 "{{ get_file("method_recon2_0.jl") }}" /opt/recon/julia/methods/recon2/recon.jl
+      - install -D -m 0644 "{{ get_file("method_recon2_1.seq") }}" /opt/recon/julia/methods/recon2/sequence.seq
+      - install -D -m 0644 "{{ get_file("method_recon2.py") }}" /opt/code/python-ismrmrd-server/recon2.py
+      - install -D -m 0644 "{{ get_file("method_coil_inspect_0.jl") }}" /opt/recon/julia/methods/coil_inspect/recon.jl
+      - install -D -m 0644 "{{ get_file("method_coil_inspect_1.seq") }}" /opt/recon/julia/methods/coil_inspect/sequence.seq
+      - install -D -m 0644 "{{ get_file("method_coil_inspect.py") }}" /opt/code/python-ismrmrd-server/coil_inspect.py
+    with:
+      multirecon_methods: true
+  - run:
+    - julia --startup-file=no --threads=1,0 --gcthreads=1,0 /opt/recon/julia/install.jl
+  - group:
+    - run:
+      - install -D -m 0644 "{{ get_file("build_sysimage.jl") }}" /opt/recon/julia/build_sysimage.jl
+      - install -D -m 0644 "{{ get_file("precompile.jl") }}" /opt/recon/julia/precompile.jl
+      - OMP_NUM_THREADS=1 JULIA_NUM_THREADS=1 JULIA_IMAGE_THREADS=1 julia --startup-file=no --threads=1,0 --gcthreads=1,0
+        /opt/recon/julia/build_sysimage.jl
+      - rm -rf /opt/recon/julia/warmup
+      - chmod -R a+rX /opt/recon /opt/julia-depot
+    with:
+      multirecon_sysimage: true
+  - run:
+    - install -D -m 0644 {{ get_file("run.jl") }} /opt/recon/julia/run.jl
+    - sed -i 's/metadata_xml = next(connection)/metadata_xml = next(connection); connection.metadata_xml = metadata_xml/'
+      /opt/code/python-ismrmrd-server/server.py
+    - install -D -m 0644 {{ get_file("bios214multirecon.py") }} /opt/code/python-ismrmrd-server/bios214multirecon.py
+    - install -D -m 0644 {{ get_file("OpenReconLabel.json") }} /opt/code/python-ismrmrd-server/OpenReconLabel.json
+    - install -m 0755 {{ get_file("bios214-multirecon") }} /usr/local/bin/bios214-multirecon
+    - mkdir -p /tmp/share/saved_data
+    - chmod 1777 /tmp/share /tmp/share/saved_data
+  - workdir: /opt/code/python-ismrmrd-server
+  - entrypoint: /usr/local/bin/bios214-multirecon
+deploy:
+  bins:
+  - bios214-multirecon
+  - julia
+  - siemens_to_ismrmrd
+domains:
+- neuroimaging
+categories:
+- image reconstruction
+readme: '## bios214-multirecon/{{ context.version }}
+
+
+  Selectable Julia reconstruction template with blank Recon 1, Recon 2 and Coil_Inspect methods.
+
+  Requests 16 logical CPUs and 8192 MB RAM; includes a portable sysimage.
+
+  See README.md for adding methods, sequences and optional warm-up data.
+
+  '
+icon: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMxMzI5NGIiLz48ZyBzdHJva2U9IiM3ZGQzZmMiIHN0cm9rZS13aWR0aD0iMiI+PHBhdGggZD0iTTggMzJoNDhNMzIgOHY0OE0xNSAxNWwzNCAzNE0xNSA0OWwzNC0zNE0xMCAyM2w0NCAxOE0yMyAxMGwxOCA0NE0xMCA0MWw0NC0xOE0yMyA1NGwxOC00NCIvPjwvZz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0IiBmaWxsPSIjZmZmIi8+PC9zdmc+

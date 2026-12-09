@@ -7,11 +7,13 @@ on:
         description: Container to build
         required: true
         type: choice
-        default: bios214-radial
+        default: bios214/bios214-radial
         options:
-          - bios214-radial
-          - bios214-recon
-          - bios214-lab8
+          - bios214/bios214-radial
+          - bios214/bios214-recon
+          - bios214/bios214-lab8
+          - bios214/bios214-multirecon
+          - julia-recon-template
 
 permissions:
   contents: write
@@ -46,7 +48,7 @@ jobs:
           set -euo pipefail
           source "containers/$CONTAINER/params.sh"
           tag="openrecon-${toolName}-v${version}"
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${CONTAINER}:${version}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${CONTAINER##*/}:${version}"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
              docker manifest inspect "$image" >/dev/null 2>&1; then
@@ -54,12 +56,12 @@ jobs:
             exit 1
           fi
       - name: Build student image
-        if: inputs.container == 'bios214-lab8'
+        if: inputs.container == 'bios214/bios214-lab8'
         env:
           CONTAINER: ${{ inputs.container }}
         run: bash build.sh "$CONTAINER"
       - name: Build scanner package
-        if: inputs.container != 'bios214-lab8'
+        if: inputs.container != 'bios214/bios214-lab8'
         env:
           CONTAINER: ${{ inputs.container }}
         run: bash package.sh "$CONTAINER"
@@ -71,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           source "containers/$CONTAINER/params.sh"
-          if [ "$CONTAINER" = "bios214-lab8" ]; then
+          if [ "$CONTAINER" = "bios214/bios214-lab8" ]; then
             source_image="$baseDockerImage"
           else
             vendor=$(jq -r '.general.vendor' "containers/$CONTAINER/OpenReconLabel.json")
@@ -79,13 +81,13 @@ jobs:
             source_image="${source_image,,}"
             7z x -so "dist/$CONTAINER/"*.zip '*.tar' | docker load
           fi
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${CONTAINER}:${version}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${CONTAINER##*/}:${version}"
           docker tag "$source_image" "$image"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
           echo "image=$image" >> "$GITHUB_OUTPUT"
       - name: Publish ZIP and PDF
-        if: inputs.container != 'bios214-lab8'
+        if: inputs.container != 'bios214/bios214-lab8'
         env:
           GH_TOKEN: ${{ github.token }}
           CONTAINER: ${{ inputs.container }}

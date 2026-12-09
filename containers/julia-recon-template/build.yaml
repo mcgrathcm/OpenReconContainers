@@ -1,0 +1,145 @@
+name: julia-recon-template
+version: 0.1.0
+architectures:
+- x86_64
+copyright:
+- license: MIT
+  url: https://opensource.org/license/mit/
+variables:
+  julia_version: 1.12.7
+  julia_series: '1.12'
+  openrecon_server_commit: 33362f2139701fbf5ea855808a325eb59b7db2ae
+  openrecon_python_tools_commit: 17fe6fbf1bb645112e2ad0023eb4f42afb36421e
+  openrecon_siemens_commit: 055eefc09dfa77fbf11fff85979dea9ef2879ba5
+  openrecon_ismrmrd_version: 1.14.2
+  base_image_digest: sha256:2edbbc5dc405e9612ba3584ce95480277e3eb374407b5505fe26f17df77c7dbc
+  default_config: juliarecon
+  runtime_bart_threads: 16
+  julia_threads: 1
+  use_sysimage: true
+build:
+  kind: neurodocker
+  base-image: ubuntu:22.04@{{ context.base_image_digest }}
+  pkg-manager: apt
+  directives:
+  - environment:
+      DEBIAN_FRONTEND: noninteractive
+  - install:
+    - ca-certificates
+    - git
+    - python3-pip
+    - python-is-python3
+  - include: macros/openrecon/neurodocker.yaml
+  - run:
+    - tar -xzf {{ get_file("julia") }} -C /opt
+  - environment:
+      PATH: /opt/julia-{{ context.julia_version }}/bin:$PATH
+      JULIA_PROJECT: /opt/recon/julia
+      JULIA_DEPOT_PATH: /opt/julia-depot
+      JULIA_CPU_TARGET: generic
+      JULIA_NUM_PRECOMPILE_TASKS: '1'
+      JULIA_PKG_PRECOMPILE_AUTO: '0'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MPLCONFIGDIR: /tmp/matplotlib
+      OPENRECON_SOFTWARE_VERSION: '{{ context.version }}'
+      OPENRECON_CONTAINER_VERSION: '{{ context.version }}'
+  - run:
+    - install -D -m 0644 "{{ get_file("Project.toml") }}" /opt/recon/julia/Project.toml
+    - install -D -m 0644 "{{ get_file("Manifest.toml") }}" /opt/recon/julia/Manifest.toml
+    - install -D -m 0644 "{{ get_file("runtime_install.jl") }}" /opt/recon/julia/install.jl
+  - run:
+    - julia --startup-file=no --threads=1,0 --gcthreads=1,0 /opt/recon/julia/install.jl
+  - run:
+    - install -D -m 0644 "{{ get_file("runtime_OpenReconRuntime.jl") }}" /opt/recon/julia/src/OpenReconRuntime.jl
+    - install -D -m 0644 "{{ get_file("recon.jl") }}" /opt/recon/julia/recon.jl
+  - group:
+    - run:
+      - mkdir -p /opt/recon/julia/assets
+    with:
+      runtime_assets: true
+  - group:
+    - run:
+      - install -D -m 0644 "{{ get_file("runtime_build_sysimage.jl") }}" /opt/recon/julia/build_sysimage.jl
+      - install -D -m 0644 "{{ get_file("precompile.jl") }}" /opt/recon/julia/precompile.jl
+      - install -D -m 0644 "{{ get_file("runtime_defaults.json") }}" /opt/recon/julia/defaults.json
+      - OMP_NUM_THREADS=1 JULIA_NUM_THREADS=1 JULIA_IMAGE_THREADS=1 julia --startup-file=no --threads=1,0 --gcthreads=1,0
+        /opt/recon/julia/build_sysimage.jl
+      - chmod -R a+rX /opt/recon /opt/julia-depot
+    with:
+      runtime_sysimage: true
+  - environment:
+      OMP_NUM_THREADS: '{{ context.runtime_bart_threads }}'
+      OMP_WAIT_POLICY: PASSIVE
+  - run:
+    - install -D -m 0644 "{{ get_file("runtime_run.jl") }}" /opt/recon/julia/run.jl
+    - install -D -m 0644 "{{ get_file("runtime_bridge.py") }}" /opt/code/python-ismrmrd-server/julia_runtime.py
+    - install -D -m 0644 "{{ get_file("OpenReconLabel.json") }}" /opt/recon/julia/OpenReconLabel.json
+    - install -D -m 0644 "{{ get_file("runtime_settings.json") }}" /opt/recon/julia/runtime.json
+    - install -D -m 0644 "{{ get_file("OpenReconLabel.json") }}" /opt/code/python-ismrmrd-server/OpenReconLabel.json
+    - sed -i 's/metadata_xml = next(connection)/metadata_xml = next(connection); connection.metadata_xml = metadata_xml/'
+      /opt/code/python-ismrmrd-server/server.py
+    - install -D -m 0755 "{{ get_file("launcher") }}" /usr/local/bin/{{ context.name }}
+    - mkdir -p /tmp/share/saved_data
+    - chmod 1777 /tmp/share /tmp/share/saved_data
+  - group:
+    - run:
+      - install -D -m 0644 "{{ get_file("runtime_selector.py") }}" /opt/code/python-ismrmrd-server/juliarecon.py
+    with:
+      runtime_selector: true
+  - workdir: /opt/code/python-ismrmrd-server
+  - entrypoint: /usr/local/bin/{{ context.name }}
+deploy:
+  bins:
+  - julia-recon-template
+  - julia
+  - siemens_to_ismrmrd
+domains:
+- neuroimaging
+categories:
+- image reconstruction
+icon: data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMxMzI5NGIiLz48ZyBzdHJva2U9IiM3ZGQzZmMiIHN0cm9rZS13aWR0aD0iMiI+PHBhdGggZD0iTTggMzJoNDhNMzIgOHY0OE0xNSAxNWwzNCAzNE0xNSA0OWwzNC0zNE0xMCAyM2w0NCAxOE0yMyAxMGwxOCA0NE0xMCA0MWw0NC0xOE0yMyA1NGwxOC00NCIvPjwvZz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0IiBmaWxsPSIjZmZmIi8+PC9zdmc+
+files:
+- name: julia
+  url: https://julialang-s3.julialang.org/bin/linux/x64/{{ context.julia_series }}/julia-{{ context.julia_version
+    }}-linux-x86_64.tar.gz
+  sha256: 4e7e9e776634d24835250de67cde39b0d4af15bc432eb20697e6be6c28ea69e8
+- name: Project.toml
+  filename: Project.toml
+- name: Manifest.toml
+  filename: Manifest.toml
+- name: recon.jl
+  filename: recon.jl
+- name: precompile.jl
+  filename: precompile.jl
+- name: OpenReconLabel.json
+  filename: OpenReconLabel.json
+- name: launcher
+  contents: "#!/usr/bin/env bash\nset -e\nif [ \"$#\" -eq 0 ] || [ \"$1\" = \"--serve\" ]; then\n    if [ \"$#\"\
+    \ -gt 0 ]; then shift; fi\n    exec python3 /opt/code/python-ismrmrd-server/main.py -v -H=0.0.0.0 -p=9002 -d\
+    \ {{ context.default_config }} \"$@\"\nfi\nif [ \"$1\" = \"--version\" ]; then\n    printf '{{ context.name\
+    \ }} {{ context.version }}\\n'\n    exit 0\nfi\nexec \"$@\"\n"
+- name: runtime_bridge.py
+  filename: bridge.py
+- name: runtime_run.jl
+  filename: run.jl
+- name: runtime_install.jl
+  filename: install.jl
+- name: runtime_build_sysimage.jl
+  filename: build_sysimage.jl
+- name: runtime_OpenReconRuntime.jl
+  filename: src/OpenReconRuntime.jl
+- name: runtime_selector.py
+  filename: generated/selector.py
+- name: runtime_settings.json
+  filename: generated/runtime.json
+- name: runtime_defaults.json
+  filename: generated/defaults.json
+readme: '## {{ context.name }}/{{ context.version }}
+
+
+  Generic Julia OpenRecon runtime for 2D images and explicitly positioned 3D volumes.
+
+  See the template README for the input/output contract and scanner geometry test.
+
+  '

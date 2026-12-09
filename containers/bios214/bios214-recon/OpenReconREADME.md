@@ -13,6 +13,11 @@ bundled `.seq` for trajectory and image geometry; no sequence mount is needed.
 | Spiral 4x | `spiral4x` | 5 |
 | Coil_Inspect | `Coil_Inspect` | REF only |
 
+The standalone [coil_reference_2d.seq](coil_reference_2d.seq) contains only the
+shared Cartesian reference and its preparation, without the 2 s wait or imaging
+readouts. Use `Coil_Inspect` for REF-only input. The cleaned-up
+[reference generator](reference/README.md) is provided separately from the Docker build.
+
 Input is MRD raw data over TCP 9002. The full Cartesian reference is identified
 by the MRD parallel-calibration flag. LIN associates each acquisition with its
 trajectory in the selected sequence, including skipped LIN values for accelerated
@@ -76,7 +81,7 @@ The same parameter message works with any of the six imaging configs. No client
 change is required. The inspection method expects the common 64 × 64 REF block
 and geometry bundled with these sequences.
 
-Build the scanner ZIP with `bash package.sh bios214-recon`. Research use only.
+Build the scanner ZIP with `bash package.sh bios214/bios214-recon`. Research use only.
 
 Stage timings are sent to the scanner over MRD and written to the container log.
 They separate acquisition receipt, Julia startup/imports, sequence/trajectory,

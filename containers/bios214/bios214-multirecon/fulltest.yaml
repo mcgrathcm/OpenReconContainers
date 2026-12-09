@@ -1,0 +1,8 @@
+name: bios214-multirecon
+version: 0.1.0
+tests:
+  - name: scanner launcher version
+    command: bios214-multirecon --version
+    expected_output_contains: bios214-multirecon ${version}
+  - name: scanner sysimage exists
+    command: test -s /opt/recon/julia/recon.so

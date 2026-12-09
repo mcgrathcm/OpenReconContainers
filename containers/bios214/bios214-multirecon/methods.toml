@@ -1,0 +1,17 @@
+# Dropdown entries and optional build-only MRD warm-up inputs.
+default = "recon1"
+
+[[methods]]
+id = "recon1"
+name = "Recon 1"
+placeholder = true
+
+[[methods]]
+id = "recon2"
+name = "Recon 2"
+placeholder = true
+
+[[methods]]
+id = "coil_inspect"
+name = "Coil_Inspect"
+placeholder = true
