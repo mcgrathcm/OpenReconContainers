@@ -4,6 +4,8 @@ Build from the repository root with `bash build.sh bios214/bios214-lab8`.
 The default image loads a delay-only `sequence.seq` and returns a blank 128 × 128 image.
 `recon.jl` documents the full input/output contract. The placeholder sequence is not for scanning.
 
+Load the [Julia TCP client](../../../OpenReconClient/README.md) with
+`include("OpenReconClient/OpenReconClient.jl")` from the repository root.
 Start with `OpenReconClient.start(image="bios214-lab8:0.1.0")`.
 Copy `recon.jl` and the `.seq` file it reads into `/opt/recon/julia/` in the
 running container, for example using Docker Desktop's Files tab or `docker cp`.

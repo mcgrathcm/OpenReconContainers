@@ -103,9 +103,11 @@ closes the connection. No host files or mounts are needed at runtime.
 
 ## Local TCP use
 
-With the course's `OpenReconClient` loaded and an MRD `raw` acquisition:
+Use the repository's [Julia TCP client](../../OpenReconClient/README.md).
+From the repository root, with an MRD `raw` acquisition:
 
 ```julia
+include("OpenReconClient/OpenReconClient.jl")
 OpenReconClient.start(image="julia-recon-template:0.1.0")
 images = OpenReconClient.recon(raw; config="juliarecon", full=true,
     config_additional="{\"parameters\":{\"matrix\":64,\"secondimage\":true}}")

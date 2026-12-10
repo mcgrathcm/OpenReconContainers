@@ -56,9 +56,11 @@ thread, BART uses 16, and OpenMP waits are passive. Build compilation is serial.
 Timing stages are sent to the OpenRecon log. Disable **Prio Recon** on the scanner.
 No runtime host mounts are needed.
 
-Locally, select the `methods.toml` ID as the TCP config:
+Use the [Julia TCP client](../../../OpenReconClient/README.md) from the repository
+root. Select the `methods.toml` ID as the TCP config:
 
 ```julia
+include("OpenReconClient/OpenReconClient.jl")
 OpenReconClient.start(image="bios214-multirecon:0.1.0")
 images = OpenReconClient.recon(raw; config="recon1", full=true, timeout=600,
     config_additional=raw"""{"parameters":{"coilthreshold":20}}""")
