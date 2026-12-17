@@ -166,6 +166,32 @@ def test_3d_axes_positions_and_common_volume_scaling(tmp_path, mode):
         assert list(image.phase_dir) == [-1., 0., 0.]
 
 
+def test_32_slice_volume_has_distinct_geometry_and_volume_metadata(tmp_path):
+    volume = np.arange(3 * 4 * 32, dtype=np.float32).reshape(3, 4, 32)
+    record = volume_record(volume_mode='slices')
+    record.update(fov_mm=[40., 30., 64.], read_dir=[0., 1., 0.],
+                  phase_dir=[0., 0., 1.], slice_dir=[1., 0., 0.])
+    response(tmp_path, [record], volume=volume)
+    connection = Connection()
+    assert bridge.send_results(connection, tmp_path, [messages()[0].getHead()]) == 32
+    series_uids = set()
+    for k, image in enumerate(connection.images):
+        np.testing.assert_allclose(image.position, [10. + (k - 15.5) * 2., 20., 30.])
+        assert image.slice == k and image.image_index == k + 1
+        assert image.field_of_view[2] == 2.
+        meta = ismrmrd.Meta.deserialize(image.attribute_string)
+        assert meta['VolumetricProperties'] == 'VOLUME'
+        assert meta['VolumeBasedCalculationTechnique'] == 'NONE'
+        assert meta['NumberOfSlices'] == '32'
+        assert meta['slice_count'] == '32'
+        assert meta['partition_count'] == '1'
+        np.testing.assert_allclose(np.asarray(meta['SlicePosLightMarker'], dtype=float), image.position)
+        series_uids.add(meta['SeriesInstanceUID'])
+        np.testing.assert_allclose(image.data[0, 0],
+                                   volume[:, :, k] * (4095 / volume.max()), atol=0.001)
+    assert len(series_uids) == 1
+
+
 def test_3d_requires_explicit_geometry(tmp_path):
     record = volume_record()
     record.pop('position_mm')
@@ -205,3 +231,17 @@ def test_prepare_resource_changes_and_new_parameter(tmp_path):
     before = (root / 'build.yaml').read_bytes()
     prepare(root)
     assert (root / 'build.yaml').read_bytes() == before
+
+
+def test_image_identity_persists_across_frame_jobs(tmp_path):
+    connection = Connection()
+    counters, series_uids = {}, {}
+    for frame in range(2):
+        response(tmp_path, [dict(data_key='image', fov_mm=[40., 30., 2.], slice=frame)], image=np.ones((3, 4)))
+        bridge.send_results(connection, tmp_path, [messages()[0].getHead()],
+                            counters=counters, series_uids=series_uids)
+    assert [image.image_index for image in connection.images] == [1, 2]
+    assert [image.slice for image in connection.images] == [0, 1]
+    metas = [ismrmrd.Meta.deserialize(image.attribute_string) for image in connection.images]
+    assert metas[0]['SeriesInstanceUID'] == metas[1]['SeriesInstanceUID']
+    assert metas[0]['SOPInstanceUID'] != metas[1]['SOPInstanceUID']

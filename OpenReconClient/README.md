@@ -15,7 +15,7 @@ OpenReconClient.stop()
 ```
 
 Choose an image and config matching your acquisition. The example selects the
-published fixed-radial reconstruction. You can also use an image built locally
+fixed-radial reconstruction. You can also use an image built locally
 with this repository's `build.sh`. Always pass `image` explicitly; the copied
 client's no-argument default still selects the older radial `0.1.2-build-3` image.
 

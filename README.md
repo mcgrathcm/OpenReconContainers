@@ -1,47 +1,34 @@
 # OpenReconContainers
 
 Julia MRI reconstruction containers built with the pinned Neurocontainers builder.
-Images are published to GHCR; scanner ZIPs are published to
-[Releases](https://github.com/mcgrathcm/OpenReconContainers/releases).
-
-Sources:
+Start with the [General Template](containers/general-template/README.md) for
+reconstruction I/O, UI parameters, resources and sysimage options.
 
     containers/
-        julia-recon-template/    General Julia runtime and I/O example
+        general-template/       Shared source for three General Template variants
+        julia-recon-template/    Blank-image template
         bios214/                Course recipes
-            bios214-radial/
-            bios214-recon/
-            bios214-lab8/
-            bios214-multirecon/
-    OpenReconClient/            Julia TCP client for local reconstruction
-    runtime/                    Shared runtime for the general template
+    OpenReconClient/            Julia TCP client
+    runtime/                    Shared Julia/MRD bridge
     packaging/                  Scanner packaging helpers
-    vendor/openrecon/           Pinned scanner packaging resources
-
-See the [general template](containers/julia-recon-template/README.md) or
-[BIOS 214 recipes](containers/bios214/README.md). Use the
-[Julia TCP client](OpenReconClient/README.md) to send Koma/MRD data to a container.
+    vendor/openrecon/           Pinned packaging resources
 
 ## Build
 
-Requires Docker with Linux amd64 support, Git and uv. Scanner packaging also
-requires 7z. Pass the recipe path relative to `containers/`:
+Requires Docker with Linux amd64 support, Git and uv; scanner packaging also
+requires 7z. Run from the repository root:
 
-```sh
-bash build.sh julia-recon-template
-bash build.sh bios214/bios214-lab8
-bash package.sh bios214/bios214-multirecon
-```
+- `bash build.sh <recipe>` builds and checks the Docker image.
+- `bash package.sh <recipe>` also produces the scanner ZIP and PDF in `dist/<recipe>/`.
 
-`build.sh` builds and checks the image. `package.sh` also creates the scanner ZIP
-and PDF under `dist/<recipe-path>/`. Images retain their recipe names, for example
-`bios214-lab8:0.1.0`; the `bios214/` source folder is not part of the image name.
+Recipe paths are relative to `containers/`. The General Template uses the three
+target names listed in its README. Generated recipes and build output stay in
+`build/` and must not be edited.
 
-## Publish
+## Use
 
-Run **Actions → Build OpenRecon release → Run workflow** and select the recipe.
-The workflow publishes to `ghcr.io/<owner>/<recipe-name>:<version>`. Scanner
-recipes also publish ZIP/PDF release assets; Lab 8 publishes only the Docker image.
-Bump the container version before each release; published versions are not reused.
-
-Build output, local archives and MRD training captures are excluded from Git.
+Download a scanner ZIP from
+[Releases](https://github.com/mcgrathcm/OpenReconContainers/releases).
+For local Docker, pull the GHCR image or
+extract the ZIP's tarball and load it with `docker load -i <image.tar>`.
+The [Julia TCP client](OpenReconClient/README.md) sends Koma/MRD data to the server.

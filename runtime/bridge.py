@@ -64,7 +64,7 @@ def header_dict(header):
     return convert(header)
 
 
-def receive(connection, directory, params, config):
+def receive(connection, directory, params, config, *, items=None):
     """Preserve acquisitions, waveforms, input images and text, including order."""
     directory = Path(directory)
     source = directory / "input.h5"
@@ -73,7 +73,7 @@ def receive(connection, directory, params, config):
     dataset = ismrmrd.Dataset(str(source), "dataset")
     try:
         dataset.write_xml_header(xml.encode("utf-8"))
-        for item in connection:
+        for item in connection if items is None else items:
             if item is None:
                 break
             if isinstance(item, ismrmrd.Acquisition):
@@ -123,11 +123,12 @@ def geometry(record, acquisition):
     return head
 
 
-def send_results(connection, directory, headers):
+def send_results(connection, directory, headers, *, counters=None, series_uids=None):
     """Convert image[y,x,z] to MRD [channel,z,y,x], with explicit volume geometry."""
     directory = Path(directory)
     records = json.loads((directory / "output.json").read_text())
-    counters, series_uids = {}, {}
+    counters = {} if counters is None else counters
+    series_uids = {} if series_uids is None else series_uids
     sent = 0
     with np.load(directory / "output.npz", allow_pickle=False) as arrays:
         for index, record in enumerate(records, 1):
@@ -192,8 +193,14 @@ def send_results(connection, directory, headers):
                             Keep_image_geometry=1, WindowCenter="2048", WindowWidth="4096",
                             ImageRowDir=list(head.read_dir), ImageColumnDir=list(head.phase_dir),
                             ImageSliceNormDir=list(head.slice_dir), SlicePosLightMarker=list(head.position),
-                            NumberOfSlices=str(nz if len(planes) == 1 else 1),
+                            NumberOfSlices=str(nz),
                             ImagesInAcquisition=str(nz), SliceNo=str(head.slice))
+                if is_volume:
+                    # Explicit spatial geometry, including when a volume is sent
+                    # as positioned planes rather than one packed MRD image.
+                    meta.update(VolumetricProperties="VOLUME",
+                                VolumeBasedCalculationTechnique="NONE",
+                                partition_count="1", slice_count=str(nz))
                 meta.update(record.get("metadata", {}))
                 image.attribute_string = ismrmrd.Meta(meta).serialize()
                 connection.send_image(image)

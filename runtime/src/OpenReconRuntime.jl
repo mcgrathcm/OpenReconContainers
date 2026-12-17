@@ -6,13 +6,22 @@ using KomaMRIFiles: MRIFiles
 const ROOT = normpath(joinpath(@__DIR__, ".."))
 
 module Reconstruction end
-Base.include(Reconstruction, joinpath(ROOT, "recon.jl"))
+const reconstruction_loaded = Ref(false)
+
+function load_reconstruction()
+    if !reconstruction_loaded[]
+        Base.include(Reconstruction, joinpath(ROOT, "recon.jl"))
+        reconstruction_loaded[] = true
+    end
+    return nothing
+end
 
 load_raw(path) = MRIFiles.RawAcquisitionData(MRIFiles.ISMRMRDFile(path))
 
 function load_input(directory)
     request = JSON.parsefile(joinpath(directory, "request.json"))
-    arrays = npzread(joinpath(directory, "supplementary.npz"))
+    has_arrays = !isempty(request["waveforms"]) || any(item -> haskey(item, "data_key"), request["extra_messages"])
+    arrays = has_arrays ? npzread(joinpath(directory, "supplementary.npz")) : Dict{String,Any}()
     waveforms = [(; header=item["header"], data=arrays[item["data_key"]]) for item in request["waveforms"]]
     extras = [haskey(item, "data_key") ? merge(item, Dict("data" => arrays[item["data_key"]])) : item
         for item in request["extra_messages"]]
@@ -23,7 +32,12 @@ function load_input(directory)
     return (; raw=load_raw(raw_file), params=request["params"], context)
 end
 
-reconstruct(raw; params, context) = Reconstruction.recon(raw; params, context)
+function reconstruct(raw; params, context)
+    load_reconstruction()
+    return Base.invokelatest() do
+        Reconstruction.recon(raw; params, context)
+    end
+end
 
 function save_results(directory, results)
     isempty(results) && throw(ArgumentError("Return at least one image record"))
