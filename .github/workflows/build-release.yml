@@ -14,6 +14,13 @@ on:
           - bios214/bios214-lab8
           - bios214/bios214-multirecon
           - julia-recon-template
+          - general-template-reference
+          - general-template-sysimage
+          - general-template-deployment
+      base_image:
+        description: Optional prebuilt General Template image (tag or digest); leave empty for a full build
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -46,7 +53,8 @@ jobs:
           CONTAINER: ${{ inputs.container }}
         run: |
           set -euo pipefail
-          source "containers/$CONTAINER/params.sh"
+          source packaging/recipe.sh
+          recipe_parameters "$CONTAINER"
           tag="openrecon-${toolName}-v${version}"
           image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${CONTAINER##*/}:${version}"
           printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
@@ -64,7 +72,11 @@ jobs:
         if: inputs.container != 'bios214/bios214-lab8'
         env:
           CONTAINER: ${{ inputs.container }}
-        run: bash package.sh "$CONTAINER"
+          BASE_IMAGE: ${{ inputs.base_image }}
+        run: |
+          args=("$CONTAINER")
+          if [ -n "$BASE_IMAGE" ]; then args+=("$BASE_IMAGE"); fi
+          bash package.sh "${args[@]}"
       - name: Publish image to GHCR
         id: ghcr
         env:
@@ -72,11 +84,12 @@ jobs:
           CONTAINER: ${{ inputs.container }}
         run: |
           set -euo pipefail
-          source "containers/$CONTAINER/params.sh"
+          source packaging/recipe.sh
+          recipe_parameters "$CONTAINER"
           if [ "$CONTAINER" = "bios214/bios214-lab8" ]; then
             source_image="$baseDockerImage"
           else
-            vendor=$(jq -r '.general.vendor' "containers/$CONTAINER/OpenReconLabel.json")
+            vendor=$(jq -r '.general.vendor' "$(recipe_directory "$CONTAINER")/OpenReconLabel.json")
             source_image="openrecon_${vendor}_${toolName}:v${version}"
             source_image="${source_image,,}"
             7z x -so "dist/$CONTAINER/"*.zip '*.tar' | docker load
@@ -93,7 +106,8 @@ jobs:
           CONTAINER: ${{ inputs.container }}
           IMAGE: ${{ steps.ghcr.outputs.image }}
         run: |
-          source "containers/$CONTAINER/params.sh"
+          source packaging/recipe.sh
+          recipe_parameters "$CONTAINER"
           tag="openrecon-${toolName}-v${version}"
           gh release create "$tag" \
             "dist/$CONTAINER/"*.zip "dist/$CONTAINER/"*.pdf \

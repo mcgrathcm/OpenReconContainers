@@ -34,7 +34,7 @@ OUTPUT
   volume_mode="volume" sends one 3D MRD image; "slices" sends positioned 2D planes.
     Slices mode assumes contiguous, uniformly spaced slices. For other geometries,
     return individual 2D records with explicit position_mm/direction vectors.
-  Updating this file requires rebuilding the release sysimage.
+  The deployment build embeds this file; rebuild its sysimage after editing it.
 """
 function recon(raw; params, context)
     n = params["matrix"]

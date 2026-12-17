@@ -94,9 +94,8 @@ The portable sysimage is enabled by default. Dependency installation and image
 compilation are serial; reconstruction edits preserve the dependency build layer.
 `precompile.jl` supplies a tiny synthetic workload. Replace it with a suitable
 representative workload when implementing a real reconstruction. Rebuild after
-changing code, assets, UI defaults or dependencies. Bump the version in the label,
-recipe and fulltest together, and regenerate `params.sh` with `prepare.py` before
-publishing. Never edit the ignored generated runtime copies directly.
+changing code, assets, UI defaults or dependencies.
+Never edit the ignored generated runtime copies directly.
 
 Timing stages and failures are forwarded to the OpenRecon log. A failed request
 closes the connection. No host files or mounts are needed at runtime.

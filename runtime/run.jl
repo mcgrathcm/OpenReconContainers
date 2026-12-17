@@ -2,6 +2,7 @@ boot = time_ns()
 println("OPENRECON_TIMING Julia process entered")
 flush(stdout)
 using OpenReconRuntime
+OpenReconRuntime.load_reconstruction()
 OpenReconRuntime.log_timing("imports complete", boot; details="Julia=$VERSION threads=$(Threads.nthreads())")
 started = time_ns()
 input = OpenReconRuntime.load_input(only(ARGS))

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CONTAINER="${1:?Usage: bash package.sh CONTAINER}"
-CONTAINER_DIR="${ROOT}/containers/${CONTAINER}"
+CONTAINER="${1:?Usage: bash package.sh CONTAINER [PREBUILT_BASE_IMAGE]}"
+source "${ROOT}/packaging/recipe.sh"
+CONTAINER_DIR="$(recipe_directory "$CONTAINER")"
 command -v uv >/dev/null
 command -v 7z >/dev/null
-bash "${ROOT}/build.sh" "${CONTAINER}"
+bash "${ROOT}/build.sh" "$@"
 source "${CONTAINER_DIR}/params.sh"
 BUILD_DIR="${ROOT}/build/package/${CONTAINER}"
 VENV="${ROOT}/build/package-venv"

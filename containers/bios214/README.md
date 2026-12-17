@@ -17,5 +17,5 @@ bash package.sh bios214/bios214-multirecon
 ```
 
 The folder grouping changes source paths only. Recipe names, TCP configuration
-IDs and published GHCR image names stay unchanged. Outputs go to
+IDs and GHCR image names stay unchanged. Outputs go to
 `dist/bios214/<recipe-name>/`.

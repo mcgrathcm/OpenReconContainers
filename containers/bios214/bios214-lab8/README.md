@@ -26,6 +26,4 @@ Raw data arrives over TCP; no files are mounted. Your copied files are lost when
 the container is removed, so retain your host copies. Julia dependencies are
 precompiled normally. No sysimage is used; reconstruction code is loaded afresh on each request.
 
-The GitHub release workflow accepts `bios214/bios214-lab8` and builds/publishes only
-the Docker image to `ghcr.io/mcgrathcm/bios214-lab8:0.1.0`; it skips scanner
-ZIP/PDF packaging and GitHub release assets for this container.
+Prebuilt image: `ghcr.io/mcgrathcm/bios214-lab8:0.1.0`.
